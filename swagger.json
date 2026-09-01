@@ -1,0 +1,69 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API adatheque",
+    "version": "1.0.0",
+    "description": "API de gestion d'un catalogue de films et genres"
+  },
+  "paths": {
+    "/genres": {
+      "get": {
+        "summary": "Liste des genres",
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      },
+      "post": {
+        "summary": "Créer un genre",
+        "responses": {
+          "201": { "description": "Créé" }
+        }
+      }
+    },
+    "/films": {
+      "get": {
+        "summary": "Liste des films (filtres genre_id et disponible combinables)",
+        "parameters": [
+          {
+            "name": "genre_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" }
+          },
+          {
+            "name": "disponible",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "boolean" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" }
+        }
+      },
+      "post": {
+        "summary": "Créer un film",
+        "responses": {
+          "201": { "description": "Créé" }
+        }
+      }
+    },
+    "/films/{id}": {
+      "get": {
+        "summary": "Détail d'un film",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "OK" },
+          "404": { "description": "Film introuvable" }
+        }
+      }
+    }
+  }
+}
