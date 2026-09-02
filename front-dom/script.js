@@ -4,8 +4,12 @@ const liste = document.getElementById("liste");
 const etat = document.getElementById("etat");
 const compteur = document.getElementById("compteur");
 const filtreGenre = document.getElementById("filtre-genre");
+const rechercheTitre = document.getElementById("recherche-titre");
+const triAnnee = document.getElementById("tri-annee");
 
-// ---------- Exercice 1 : afficher la liste ----------
+let filmsRecus = []; // films tels que reçus du serveur (déjà filtrés par genre + triés par année)
+
+// ---------- Affichage : liste + compteur ----------
 function afficherFilms(films) {
   // Exercice 4 (piège) : on vide la liste avant de la reconstruire → 1er endroit
   liste.innerHTML = "";
@@ -22,7 +26,6 @@ function afficherFilms(films) {
 
   films.forEach(film => {
     const li = document.createElement("li");
-    // Champs réels renvoyés par GET /films : titre, genre (libellé), annee
     li.textContent = `${film.titre} — ${film.genre} — ${film.annee}`;
     liste.appendChild(li);
   });
@@ -31,23 +34,49 @@ function afficherFilms(films) {
   compteur.textContent = `${films.length} film${films.length > 1 ? "s" : ""} affiché${films.length > 1 ? "s" : ""}`;
 }
 
-// ---------- Exercice 3 : chargement des films avec gestion des 3 états ----------
-// genreId optionnel : si fourni, on filtre côté serveur via ?genre_id=
-async function chargerFilms(genreId = "") {
+// ---------- Exercice 9 : recherche par titre, appliquée sur les films déjà reçus ----------
+// Combine la recherche (client) avec ce que le serveur a déjà filtré/trié (genre + année)
+function appliquerRecherche() {
+  const texte = rechercheTitre.value.trim().toLowerCase();
+
+  const filmsFiltres = texte
+    ? filmsRecus.filter(film => film.titre.toLowerCase().includes(texte))
+    : filmsRecus;
+
+  afficherFilms(filmsFiltres);
+}
+
+// ---------- Exercice 3 + 4 + 10 : chargement des films (genre + tri gérés par le serveur) ----------
+// ⚠️ Une seule déclaration de chargerFilms dans tout le fichier.
+async function chargerFilms() {
   etat.textContent = "Chargement...";
   // Exercice 4 (piège) : on vide aussi ici pour éviter d'afficher l'ancienne liste pendant le chargement → 2e endroit
   liste.innerHTML = "";
   compteur.textContent = "";
 
-  const url = genreId ? `${API_URL}/films?genre_id=${genreId}` : `${API_URL}/films`;
+  const genreId = filtreGenre.value;
+  const sens = triAnnee.value; // "", "asc" ou "desc"
+
+  const params = new URLSearchParams();
+  if (genreId) params.set("genre_id", genreId);
+  if (sens) params.set("tri", "annee"); // l'API trie par année en ordre croissant
+
+  const url = params.toString() ? `${API_URL}/films?${params}` : `${API_URL}/films`;
 
   try {
     const reponse = await fetch(url);
     if (!reponse.ok) {
       throw new Error(`Erreur serveur : ${reponse.status}`);
     }
-    const films = await reponse.json();
-    afficherFilms(films);
+    let films = await reponse.json();
+
+    // Exercice 10 : l'API ne trie qu'en croissant, on inverse côté client pour "desc"
+    if (sens === "desc") {
+      films = films.reverse();
+    }
+
+    filmsRecus = films;
+    appliquerRecherche(); // réapplique aussi la recherche titre en cours, s'il y en a une
   } catch (erreur) {
     // Cas "serveur injoignable" (API arrêtée, mauvais port, etc.)
     etat.textContent = "Impossible de contacter le serveur. Réessaie plus tard.";
@@ -55,7 +84,7 @@ async function chargerFilms(genreId = "") {
   }
 }
 
-// ---------- Exercice 4 : charger les genres et filtrer ----------
+// ---------- Exercice 4 : charger les genres pour le select ----------
 async function chargerGenres() {
   try {
     const reponse = await fetch(`${API_URL}/genres`);
@@ -75,14 +104,10 @@ async function chargerGenres() {
   }
 }
 
-filtreGenre.addEventListener("change", () => {
-  // Filtrage délégué au serveur (?genre_id=...), car GET /films ne renvoie
-  // pas le genre_id dans chaque film, seulement son libellé (genre).
-  chargerFilms(filtreGenre.value);
-  // Exercice 5 (piège) : le compteur n'est PAS mis à jour ici directement.
-  // chargerFilms() rappelle afficherFilms(), qui contient déjà la logique du compteur.
-  // → Au total, 1 seul endroit dans le code gère réellement le compteur.
-});
+// ---------- Écouteurs ----------
+filtreGenre.addEventListener("change", chargerFilms);
+triAnnee.addEventListener("change", chargerFilms);
+rechercheTitre.addEventListener("input", appliquerRecherche); // pas besoin de re-fetch, juste refiltrer
 
 // ---------- Initialisation ----------
 chargerGenres();

@@ -6,9 +6,11 @@ function ListeFilms() {
   const [films, setFilms] = useState([]);
   const [genres, setGenres] = useState([]);
   const [genreSelectionne, setGenreSelectionne] = useState("");
+  const [recherche, setRecherche] = useState(""); // Exercice 9
+  const [triAnnee, setTriAnnee] = useState(""); // Exercice 10 : "", "asc" ou "desc"
   const [etat, setEtat] = useState("Chargement...");
 
-  // Chargement des genres : une seule fois au montage → tableau de dépendances vide []
+  // Genres : une seule fois au montage
   useEffect(() => {
     async function chargerGenres() {
       try {
@@ -22,20 +24,27 @@ function ListeFilms() {
     chargerGenres();
   }, []);
 
-  // Exercice 7 : chargement des films, relancé à chaque changement de genreSelectionne
+  // Films : relancé quand le genre OU le tri changent (pas la recherche, gérée en local)
   useEffect(() => {
     async function chargerFilms() {
       setEtat("Chargement...");
       setFilms([]);
 
-      const url = genreSelectionne
-        ? `${API_URL}/films?genre_id=${genreSelectionne}`
-        : `${API_URL}/films`;
+      const params = new URLSearchParams();
+      if (genreSelectionne) params.set("genre_id", genreSelectionne);
+      if (triAnnee) params.set("tri", "annee"); // l'API trie en croissant
+
+      const url = params.toString() ? `${API_URL}/films?${params}` : `${API_URL}/films`;
 
       try {
         const reponse = await fetch(url);
         if (!reponse.ok) throw new Error(`Erreur serveur : ${reponse.status}`);
-        const data = await reponse.json();
+        let data = await reponse.json();
+
+        if (triAnnee === "desc") {
+          data = data.reverse();
+        }
+
         setFilms(data);
         setEtat(data.length === 0 ? "Aucun film" : "");
       } catch (erreur) {
@@ -44,24 +53,32 @@ function ListeFilms() {
       }
     }
     chargerFilms();
-  }, [genreSelectionne]);
-  // ⚠️ Exercice 7 — piège du tableau de dépendances :
-  // Avec [] ici (au lieu de [genreSelectionne]), le useEffect ne se relance
-  // jamais quand on change le select : la valeur de genreSelectionne utilisée
-  // dans l'effet reste "figée" sur sa valeur du premier rendu (closure).
-  // Résultat : le filtre ne fait rien.
-  //
-  // À l'inverse, si on OUBLIE le tableau de dépendances entièrement (pas de
-  // deuxième argument à useEffect), l'effet se relance après CHAQUE rendu.
-  // Comme il appelle setFilms/setEtat, qui provoquent un nouveau rendu,
-  // qui relance l'effet, etc. → boucle infinie de requêtes.
-  // Ce que j'avais oublié : le tableau de dépendances est ce qui dit à React
-  // "ne relance cet effet que quand CETTE valeur change" — sans lui, pas de
-  // condition, donc ça tourne en boucle.
+  }, [genreSelectionne, triAnnee]);
+  // ⚠️ Exercice 9/10 — piège du tableau de dépendances, suite :
+  // `recherche` n'est PAS dans ce tableau, volontairement : la recherche ne
+  // nécessite pas un nouvel appel serveur, juste un nouveau filtrage de
+  // `films` déjà en mémoire. Si on l'avait mise ici, ça aurait déclenché un
+  // fetch réseau à chaque frappe clavier — inutile et lent.
+
+  // Exercice 9 : la liste affichée = films (déjà filtrés/triés par le serveur)
+  // + recherche appliquée en local. Calculée à chaque rendu, jamais stockée
+  // dans un state séparé : pas de désynchronisation possible.
+  const filmsAffiches = recherche
+    ? films.filter((film) =>
+        film.titre.toLowerCase().includes(recherche.toLowerCase())
+      )
+    : films;
 
   return (
     <>
       <h1>Liste des films</h1>
+
+      <input
+        type="text"
+        placeholder="Rechercher un titre..."
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+      />
 
       <select
         value={genreSelectionne}
@@ -75,15 +92,21 @@ function ListeFilms() {
         ))}
       </select>
 
+      <select value={triAnnee} onChange={(e) => setTriAnnee(e.target.value)}>
+        <option value="">Pas de tri</option>
+        <option value="asc">Année ↑</option>
+        <option value="desc">Année ↓</option>
+      </select>
+
       <p>
-        {films.length} film{films.length > 1 ? "s" : ""} affiché
-        {films.length > 1 ? "s" : ""}
+        {filmsAffiches.length} film{filmsAffiches.length > 1 ? "s" : ""} affiché
+        {filmsAffiches.length > 1 ? "s" : ""}
       </p>
 
       <div>{etat}</div>
 
       <ul>
-        {films.map((film) => (
+        {filmsAffiches.map((film) => (
           <li key={film.id}>
             {film.titre} — {film.genre} — {film.annee}
           </li>
@@ -97,24 +120,20 @@ export default ListeFilms;
 
 /*
   ================================
-  Exercice 8 — comparer (réponse en commentaire)
+  La question de fin
   ================================
 
-  a. Nombre de lignes de chaque version :
-     - Vanilla (index.html + script.js) : 54 + 89 = 143 lignes
-     - React (ce fichier ListeFilms.jsx, sans ce bloc de commentaire) : 97 lignes
-     → La version React est plus courte, malgré une fonctionnalité identique.
+  À partir de quel moment React devient-il rentable ?
 
-  b. Dans la version React, combien de fois ai-je écrit
-     "vider la liste" ou "mettre à jour le compteur" ?
-     → 0 fois. Il n'y a nulle part un `liste.innerHTML = ""` ni un calcul
-       manuel du texte du compteur : le compteur est directement dérivé de
-       `films.length` dans le JSX, et la liste affichée est toujours le
-       reflet exact du tableau `films` en mémoire — pas besoin de la vider
-       "à la main" avant de la reconstruire.
-
-  c. En une phrase, ce que React fait à ma place :
-     → React garde le DOM synchronisé avec l'état à chaque changement,
-       donc je décris seulement CE QUE l'écran doit montrer à partir de
-       l'état, jamais COMMENT le modifier étape par étape.
+  Sur ce TP, la différence de lignes reste modeste (~100 vs ~150 lignes),
+  mais la vraie bascule ne se voit pas au nombre de lignes : elle se voit
+  au nombre d'ÉTATS QUI SE COMBINENT. Avec un seul filtre (genre), le
+  vanilla restait gérable. Dès qu'on a ajouté recherche + tri + genre,
+  chaque nouvel état en vanilla oblige à revérifier tous les endroits où
+  la liste est reconstruite et le compteur mis à jour, pour être sûr que
+  rien n'a été oublié. En React, ajouter `recherche` et `triAnnee` n'a
+  demandé aucune modification de la logique d'affichage existante : le
+  JSX se contente de refléter les nouveaux states. Je dirais que React
+  devient rentable dès qu'un écran a plus de deux filtres/contrôles
+  combinables, ou dès qu'on prévoit d'en ajouter d'autres plus tard.
 */

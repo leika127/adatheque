@@ -8,9 +8,19 @@
 
   <h1>Liste des films</h1>
 
+  <!-- Exercice 9 : recherche par titre -->
+  <input type="text" id="recherche-titre" placeholder="Rechercher un titre...">
+
   <!-- Exercice 4 : select alimenté par GET /genres -->
   <select id="filtre-genre">
     <option value="">Tous les genres</option>
+  </select>
+
+  <!-- Exercice 10 : tri par année -->
+  <select id="tri-annee">
+    <option value="">Pas de tri</option>
+    <option value="asc">Année ↑</option>
+    <option value="desc">Année ↓</option>
   </select>
 
   <!-- Exercice 5 : compteur -->
@@ -25,31 +35,3 @@
 
 </body>
 </html>
-
-
-<!--
-    ================================
-    Exercice 2 — CORS (réponse en commentaire)
-    ================================
-
-    En ouvrant la page en double-cliquant sur le fichier (protocole file://)
-    et en appelant l'API sur http://localhost:3000, la console affiche une erreur du type :
-
-    "Access to fetch at 'http://localhost:3000/films' from origin 'null'
-    has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header
-    is present on the requested resource."
-
-    Qui bloque la requête ?
-    → C'est le NAVIGATEUR qui bloque la requête, pas le serveur. Le serveur a bien
-      répondu (la requête part et revient), mais le navigateur refuse de donner
-      la réponse au script JS car l'en-tête d'autorisation CORS est absent.
-
-    Qui doit donner l'autorisation ?
-    → C'est le SERVEUR (l'API) qui doit explicitement autoriser l'origine
-      appelante, en renvoyant l'en-tête Access-Control-Allow-Origin.
-
-    Correction côté API :
-    → Ajout du middleware `cors` dans server.js (déjà fait sur le projet adatheque) :
-        import cors from 'cors';
-        app.use(cors());
-  -->
