@@ -1,45 +1,24 @@
 import pool from "./db.js";
 import 'dotenv/config';
-import express from "express"
+import express from "express";
 
 export const router = express.Router();
 
-router.get("/", async (req, res) => {
+// Suppression d'un film
+router.delete("/films/:id", async (req, res) => {
+  const { id } = req.params;
   try {
     const result = await pool.query(
-      `SELECT
-      a.id,
-      a.titre,
-      a.realisateur,  
-      a.annee_sortie,
-      a.genre,
-      a.duree
-        FROM film`
-    );
-    res.json(result.rows);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Internal Server Error" });
-  }
-});
-
-
-router.delete("/:id", async (req, res) => {
-  const { film_id } = req.params;
-try {
-    const result = await pool.query(
-      "DELETE FROM  WHERE id = $1 RETURNING *",
+      "DELETE FROM film WHERE id = $1 RETURNING *",
       [id]
     );
 
     if (result.rowCount === 0) {
-      return res.status(404).json({ erreur: `Aucun film avec l'id ${id}` })
-
+      return res.status(404).json({ erreur: `Aucun film avec l'id ${id}` });
     }
 
-        res.json({ message: "Film supprimé", film: result.rows[0] });
-  }
-   catch (err) {
+    res.json({ message: "Film supprimé", film: result.rows[0] });
+  } catch (err) {
     console.error(err);
     res.status(500).json({ erreur: "Impossible de supprimer le film" });
   }
@@ -74,13 +53,12 @@ router.post('/genres', async (req, res) => {
     }
 });
 
-
 // Liste des films (avec filtres optionnels et combinables : genre_id, disponible)
 router.get('/films', async (req, res) => {
     const { genre_id, disponible, tri } = req.query;
     const genreIdParam = genre_id ?? null;
     const disponibleParam = disponible ?? null;
-    console.log("tri :", tri);
+
     let tri_column = "id";
     if (tri === "titre") {
         tri_column = "titre";
