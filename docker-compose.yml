@@ -1,7 +1,7 @@
 services:
   db:
     image: postgres:16
-    container_name: adatheque_db
+    container_name: adatheque
     restart: unless-stopped
     environment:
       POSTGRES_USER: adatheque
@@ -11,8 +11,6 @@ services:
       - "5432:5432"
     volumes:
       - adatheque_data:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
-      - ./seed.sql:/docker-entrypoint-initdb.d/seed.sql
 
 volumes:
   adatheque_data:

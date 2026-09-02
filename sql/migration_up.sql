@@ -1,3 +1,8 @@
+-- =====================================================================
+--  adatheque
+--  migration_up.sql — création complète
+-- =====================================================================
+
 CREATE TYPE support_enum AS ENUM ('dvd', 'bluray', 'numerique');
 
 CREATE TABLE genre (
