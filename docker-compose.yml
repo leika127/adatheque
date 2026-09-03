@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - adatheque_data:/var/lib/postgresql/data
+      - ./sql/migration_up.sql:/docker-entrypoint-initdb.d/01-migration.sql
+      - ./sql/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
 
 volumes:
   adatheque_data:

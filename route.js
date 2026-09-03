@@ -104,17 +104,54 @@ router.get('/films/:id', async (req, res) => {
 });
 
 // Création d'un film
+// Exercice 1 : on n'accepte volontairement pas "disponible" du client, il garde
+// toujours sa valeur par défaut (TRUE) définie dans le schéma.
 router.post('/films', async (req, res) => {
-    const { titre, annee, duree, support, disponible, genre_id } = req.body;
-    if (!titre || !genre_id) {
-        return res.status(400).json({ error: 'Le titre et le genre sont obligatoires' });
+    const { titre, annee, duree, support, genre_id } = req.body;
+
+    const champsEnErreur = {};
+
+    // Exercice 2a : champs obligatoires présents et non vides
+    if (!titre || String(titre).trim() === "") {
+        champsEnErreur.titre = "le titre est obligatoire";
     }
+    if (annee === undefined || annee === null || String(annee).trim() === "") {
+        champsEnErreur.annee = "l'année est obligatoire";
+    }
+    if (duree === undefined || duree === null || String(duree).trim() === "") {
+        champsEnErreur.duree = "la durée est obligatoire";
+    }
+    if (!genre_id || String(genre_id).trim() === "") {
+        champsEnErreur.genre_id = "le genre est obligatoire";
+    }
+
+    // Exercice 2b : le support, s'il est fourni, doit être dans la liste blanche
+    const supportsValides = ["dvd", "bluray", "numerique"];
+    if (support !== undefined && support !== null && support !== "" && !supportsValides.includes(support)) {
+        champsEnErreur.support = `doit être l'un de : ${supportsValides.join(", ")}`;
+    }
+
+    // Exercice 2c : année comprise entre 1888 et l'année prochaine
+    // On ne fait ce contrôle que si le champ annee est présent (sinon déjà signalé en 2a)
+    if (!champsEnErreur.annee) {
+        const anneeNombre = Number(annee); // Exercice 6 : conversion aussi côté serveur, voir commentaire plus bas
+        const anneeMax = new Date().getFullYear() + 1;
+        if (Number.isNaN(anneeNombre) || anneeNombre < 1888 || anneeNombre > anneeMax) {
+            champsEnErreur.annee = `doit être entre 1888 et ${anneeMax}`;
+        }
+    }
+
+    // Exercice 3 : réponse 400 avec le détail par champ
+    if (Object.keys(champsEnErreur).length > 0) {
+        return res.status(400).json({ erreur: "Données invalides", champs: champsEnErreur });
+    }
+
     try {
         const result = await pool.query(
-            `INSERT INTO film (titre, annee, duree, support, disponible, genre_id)
-             VALUES ($1, $2, $3, COALESCE($4::support_enum, 'dvd'), COALESCE($5, TRUE), $6)
+            `INSERT INTO film (titre, annee, duree, support, genre_id)
+             VALUES ($1, $2, $3, COALESCE($4::support_enum, 'dvd'), $5)
              RETURNING *`,
-            [titre, annee, duree, support, disponible, genre_id]
+            [titre, Number(annee), Number(duree), support || null, Number(genre_id)]
         );
         res.status(201).json(result.rows[0]);
     } catch (err) {
